@@ -79,7 +79,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="valor" type="number" step="0.01" placeholder="Valor R$"></div>
 <input id="descricao" placeholder="Descrição (ex.: Mercado)">
 <div class="row"><input id="data" type="date"><select id="quem"><option>Carcius</option><option>Euziane</option></select></div>
-<div class="row"><select id="categoria"><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
+<div class="row"><select id="categoria" onchange="categoriaNova(this)"><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
 <select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
@@ -102,7 +102,27 @@ function mostrar(){document.getElementById('login').style.display='none';documen
 document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregar();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
-function render(ls){ultimos=ls;
+var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
+function atualizarCategorias(ls){
+ var cats=CATS_BASE.slice();
+ ls.forEach(function(l){if(l.categoria&&cats.indexOf(l.categoria)<0)cats.push(l.categoria);});
+ [['categoria',''],['fCategoria','Categoria: todas']].forEach(function(par){
+  var sel=document.getElementById(par[0]),atual=sel.value;
+  sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
+   cats.map(function(c){return '<option'+(c===atual?' selected':'')+'>'+c+'</option>';}).join('')+
+   (par[0]==='categoria'?'<option value="__nova">＋ Nova categoria…</option>':'');
+ });
+}
+function categoriaNova(sel){
+ if(sel.value!=='__nova')return;
+ var nome=prompt('Nome da nova categoria:');
+ if(nome&&nome.trim()){
+  nome=nome.trim();
+  var o=document.createElement('option');o.textContent=nome;
+  sel.insertBefore(o,sel.lastChild);sel.value=nome;
+ }else sel.selectedIndex=0;
+}
+function render(ls){ultimos=ls;atualizarCategorias(ls);
 var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
 ls.forEach(function(l){if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem==='Carcius')pagoA+=l.valor;else pagoB+=l.valor;
@@ -144,7 +164,11 @@ document.getElementById('formCard').style.display='none';carregar();});}
 function editarItem(id){var l=ultimos.filter(function(x){return x.id===id;})[0];if(!l)return;editandoId=id;
 document.getElementById('formTitulo').textContent='Editar lançamento';
 document.getElementById('tipo').value=l.tipo;document.getElementById('valor').value=l.valor;
-document.getElementById('descricao').value=l.descricao;document.getElementById('categoria').value=l.categoria;
+document.getElementById('descricao').value=l.descricao;
+var cs=document.getElementById('categoria');
+if(![].some.call(cs.options,function(o){return o.value===l.categoria;})){
+ var o=document.createElement('option');o.textContent=l.categoria;cs.insertBefore(o,cs.lastChild);}
+cs.value=l.categoria;
 document.getElementById('escopo').value=l.escopo;document.getElementById('quem').value=l.quem;
 document.getElementById('data').value=l.data;document.getElementById('pagamento').value=l.pagamento||'';
 var f=document.getElementById('formCard');f.style.display='block';f.scrollIntoView({behavior:'smooth'});}
