@@ -66,7 +66,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
 <div class="row"><input type="month" id="mes" onchange="carregar()"><button class="sec" style="flex:0 0 90px" onclick="sair()">Sair</button></div>
-<div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div></div>
+<div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
 <div class="mini"><div class="lbl">Saídas</div><div class="val neg" id="vSaidas"></div></div>
@@ -140,7 +140,7 @@ function aplicarConfig(){
  document.getElementById('nomeB').textContent=CFG.pessoa_b;
  document.getElementById('cardA').style.background=CFG.cor_a;
  document.getElementById('cardB').style.background=CFG.cor_b;
- [['nome',''],['quem',''],['fPessoa','Pessoa: todas'],['aQuem','Quem: manter']].forEach(function(par){
+ [['nome',''],['quem',''],['acertoQuem',''],['fPessoa','Pessoa: todas'],['aQuem','Quem: manter']].forEach(function(par){
   var sel=document.getElementById(par[0]);if(!sel)return;var atual=sel.value;
   sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
    '<option>'+CFG.pessoa_a+'</option><option>'+CFG.pessoa_b+'</option>';
@@ -219,12 +219,13 @@ function categoriaNova(sel){
 }
 function render(ls){ultimos=ls;atualizarCategorias(ls);
 var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
-ls.forEach(function(l){if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
+ls.forEach(function(l){if(l.tipo==='acerto'){acerto+=(l.quem===CFG.pessoa_a)?l.valor:-l.valor;return;}
+if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem===CFG.pessoa_a)pagoA+=l.valor;else pagoB+=l.valor;
 if(l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem===CFG.pessoa_a)?(l.valor-pA):-pA;}
 else if(l.quem===CFG.pessoa_a)indA+=l.valor;else indB+=l.valor;}});
 document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
-document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
+window._acertoAtual=acerto;document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
 document.getElementById('vEntradas').textContent=fmt(entradas);
 document.getElementById('vSaidas').textContent=fmt(saidas);
 document.getElementById('vSaldo').textContent=fmt(entradas-saidas);
@@ -246,12 +247,12 @@ return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%
 document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=filtrar(ls).slice().reverse().map(function(l){
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
 '<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+'</span></span>'+
-'<span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
+'<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
 var fl=filtrar(ls);
 document.getElementById('qtdFiltrados').textContent=fl.length;
-var sf=fl.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
+var sf=fl.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:l.tipo==='acerto'?0:-l.valor);},0);
 var el=document.getElementById('saldoFiltrados');el.textContent=fmt(sf);
 el.className='val '+(sf>=0?'pos':'neg');
 }
@@ -322,6 +323,24 @@ function copiarSelecionados(){
  api('importar',{lista:lista}).then(function(){
   document.getElementById('copiarCard').style.display='none';carregar();
  }).catch(function(){alert('Erro ao copiar. Tente de novo.');});
+}
+function abrirAcerto(){
+ var card=document.getElementById('acertoCard');card.style.display='block';
+ document.getElementById('acertoValor').value=Math.abs(window._acertoAtual||0).toFixed(2);
+ document.getElementById('acertoData').value=new Date().toISOString().substring(0,10);
+ document.getElementById('acertoQuem').value=(window._acertoAtual>0)?CFG.pessoa_b:CFG.pessoa_a;
+ card.scrollIntoView({behavior:'smooth'});
+}
+function salvarAcerto(){
+ var valor=parseFloat(document.getElementById('acertoValor').value);
+ if(!valor){alert('Informe o valor do acerto.');return;}
+ var obs=document.getElementById('acertoObs').value.trim();
+ api('adicionar',{lancamento:{data:document.getElementById('acertoData').value||new Date().toISOString().substring(0,10),
+  tipo:'acerto',descricao:'Acerto'+(obs?' — '+obs:''),valor:valor,categoria:'Acerto',
+  quem:document.getElementById('acertoQuem').value,escopo:'casal',divisao:CFG.divisao_a,pagamento:''}})
+ .then(function(){document.getElementById('acertoCard').style.display='none';
+  document.getElementById('acertoObs').value='';carregar();})
+ .catch(function(){alert('Erro ao registrar. Tente de novo.');});
 }
 function abrirAlterar(){
  var card=document.getElementById('alterarCard');card.style.display='block';
