@@ -64,6 +64,14 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="person a"><div class="name">Carcius</div><div class="amt" id="amtA"></div><div class="small" id="detA"></div></div>
 <div class="person b"><div class="name">Euziane</div><div class="amt" id="amtB"></div><div class="small" id="detB"></div></div></div>
 <div class="card"><b>Relatório por categoria</b><div id="donut" style="text-align:center;margin:10px 0"></div><div id="legenda"></div></div>
+<button class="sec" onclick="toggleFiltros()">⚙ Filtros</button>
+<div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
+<div class="row"><select id="fPessoa"><option value="">Pessoa: todas</option><option>Carcius</option><option>Euziane</option></select>
+<select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
+<div class="row"><select id="fCategoria"><option value="">Categoria: todas</option><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
+<select id="fTipo"><option value="">Tipo: todos</option><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
+<select id="fEscopo"><option value="">Individual/Casal: todos</option><option value="individual">Individual</option><option value="casal">Casal</option></select>
+<div class="row"><button class="sec" onclick="limparFiltros()">Limpar</button><button onclick="aplicarFiltros()">Aplicar</button></div></div>
 <div class="card" id="formCard"><b id="formTitulo">Novo lançamento</b>
 <div class="row"><select id="tipo"><option value="saida">Saída</option><option value="entrada">Entrada</option></select>
 <input id="valor" type="number" step="0.01" placeholder="Valor R$"></div>
@@ -71,6 +79,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><input id="data" type="date"><select id="quem"><option>Carcius</option><option>Euziane</option></select></div>
 <div class="row"><select id="categoria"><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
+<select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="card"><b>Lançamentos do mês</b><div id="lista"></div></div>
 </div></div>
@@ -117,16 +126,16 @@ else segs+='<path d="M '+pt(a0)+' A 70 70 0 '+(frac>0.5?1:0)+' 1 '+pt(a1)+'" fil
 document.getElementById('donut').innerHTML=cats.length?'<svg width="180" height="180" viewBox="0 0 180 180">'+segs+'<text x="90" y="86" text-anchor="middle" font-size="13" fill="#68766c">Saídas</text><text x="90" y="106" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">'+fmt(saidas)+'</text></svg>':'<span class="small">Sem saídas neste mês.</span>';
 document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
-document.getElementById('lista').innerHTML=ls.slice().reverse().map(function(l){
+document.getElementById('lista').innerHTML=filtrar(ls).slice().reverse().map(function(l){
 return '<div class="item"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
-'<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+'</span></span>'+
+'<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';
 }
 function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
-categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:50};
+categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:50,pagamento:document.getElementById('pagamento').value};
 if(!l.valor){alert('Informe o valor.');return;}
 var chamada=editandoId?api('editar',{id:editandoId,lancamento:l}):api('adicionar',{lancamento:l});chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';carregar();});}
@@ -135,11 +144,17 @@ document.getElementById('formTitulo').textContent='Editar lançamento';
 document.getElementById('tipo').value=l.tipo;document.getElementById('valor').value=l.valor;
 document.getElementById('descricao').value=l.descricao;document.getElementById('categoria').value=l.categoria;
 document.getElementById('escopo').value=l.escopo;document.getElementById('quem').value=l.quem;
-document.getElementById('data').value=l.data;
+document.getElementById('data').value=l.data;document.getElementById('pagamento').value=l.pagamento||'';
 var f=document.getElementById('formCard');f.style.display='block';f.scrollIntoView({behavior:'smooth'});}
 function cancelarEdicao(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';
 document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';}
+function toggleFiltros(){var f=document.getElementById('filtros');f.style.display=f.style.display==='block'?'none':'block';}
+function filtrar(ls){var p=document.getElementById('fPessoa').value,pg=document.getElementById('fPagamento').value,
+c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo').value,e=document.getElementById('fEscopo').value;
+return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e);});}
+function aplicarFiltros(){render(ultimos);toggleFiltros();}
+function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
 function excluir(id){if(confirm('Excluir este lançamento?'))api('excluir',{id:id}).then(carregar);}
 function falar(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){alert('Este navegador não suporta voz. Use o Chrome.');return;}
