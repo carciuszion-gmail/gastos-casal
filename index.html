@@ -5,7 +5,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<title>Controle de Gastos do Casal</title>
+<title>Finanças do Casal</title>
 <style>
 :root{--green:#14532d;--green2:#1b6b3a;--bg:#edf2ee;--card:#fff;--ink:#17251b;--muted:#68766c;--a:#c4532e;--b:#177e70;--line:#e2eae3}
 *{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
@@ -46,12 +46,24 @@ button.sec{background:#e3eee5;color:var(--green)}
 .item .left{min-width:0}
 @media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}}
 </style></head><body><div class="wrap">
-<h1>Controle de Gastos do Casal</h1>
-<div class="sub">Carcius &amp; Euziane · gastos divididos com carinho</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h1>Finanças do Casal</h1>
+<button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink)">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+<div class="sub" id="subtitulo">Carcius &amp; Euziane · gastos divididos com carinho</div>
 <div class="card" id="login"><b>Entrar</b>
 <select id="nome"><option>Carcius</option><option>Euziane</option></select>
 <input id="senha" type="password" inputmode="numeric" placeholder="Senha">
 <button onclick="entrar()">Entrar</button><div class="small" id="loginErro"></div></div>
+<div class="card" id="configCard" style="display:none"><b>Configurações</b>
+<div class="small">Participante 1</div><input id="cfgNomeA">
+<div id="cfgCorA" style="display:flex;gap:8px;margin:6px 0"></div>
+<div class="small">Participante 2</div><input id="cfgNomeB">
+<div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
+<div class="small">Percentual de rateio do participante 1 (%) — o restante fica para o participante 2</div>
+<input id="cfgDivisao" type="number" min="0" max="100" step="1">
+<div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
+<button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
 <div class="row"><input type="month" id="mes" onchange="carregar()"><button class="sec" style="flex:0 0 90px" onclick="sair()">Sair</button></div>
 <div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div></div>
@@ -61,8 +73,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="mini"><div class="lbl">Saldo do mês</div><div class="val" id="vSaldo"></div></div></div>
 <div class="card"><b>Orçamento do mês</b><div class="progress"><div id="budgetBar" style="width:0%"></div></div><div class="small" id="budgetTxt"></div></div>
 <div class="people">
-<div class="person a"><div class="name">Carcius</div><div class="amt" id="amtA"></div><div class="small" id="detA"></div></div>
-<div class="person b"><div class="name">Euziane</div><div class="amt" id="amtB"></div><div class="small" id="detB"></div></div></div>
+<div class="person a" id="cardA"><div class="name" id="nomeA">Carcius</div><div class="amt" id="amtA"></div><div class="small" id="detA"></div></div>
+<div class="person b" id="cardB"><div class="name" id="nomeB">Euziane</div><div class="amt" id="amtB"></div><div class="small" id="detB"></div></div></div>
 <div class="card"><b>Relatório por categoria</b><div id="donut" style="text-align:center;margin:10px 0"></div><div id="legenda"></div></div>
 <div class="row"><button class="sec" onclick="toggleFiltros()">⚙ Filtros</button><button class="sec" onclick="document.getElementById('pdfInput').click()">⬆ Importar fatura</button></div>
 <input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="importarPDF(this)">
@@ -108,7 +120,56 @@ button.sec{background:#e3eee5;color:var(--green)}
 <button class="pill" onclick="toggleForm()">＋ Novo lançamento</button></div></div>
 <script>
 var API='https://script.google.com/macros/s/AKfycbyTsDeIG-cky4dB4espGd1GLR-8x7zB5B2Qiddi8rQS0glztdB-IaVbfWG9y0Cdh6Ot/exec';
-var usuario=localStorage.getItem('usuario')||'';var editandoId=null;var ultimos=[];
+var usuario=localStorage.getItem('usuario')||'';
+var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb'};
+var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92400e'];
+function aplicarConfig(){
+ document.getElementById('subtitulo').textContent=CFG.pessoa_a+' & '+CFG.pessoa_b+' · gastos divididos com carinho';
+ document.getElementById('nomeA').textContent=CFG.pessoa_a;
+ document.getElementById('nomeB').textContent=CFG.pessoa_b;
+ document.getElementById('cardA').style.background=CFG.cor_a;
+ document.getElementById('cardB').style.background=CFG.cor_b;
+ [['nome',''],['quem',''],['fPessoa','Pessoa: todas'],['aQuem','Quem: manter']].forEach(function(par){
+  var sel=document.getElementById(par[0]);if(!sel)return;var atual=sel.value;
+  sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
+   '<option>'+CFG.pessoa_a+'</option><option>'+CFG.pessoa_b+'</option>';
+  if(atual===CFG.pessoa_a||atual===CFG.pessoa_b)sel.value=atual;
+ });
+}
+function carregarConfig(){api('getConfig').then(function(c){CFG=c;aplicarConfig();if(ultimos.length)render(ultimos);}).catch(function(){});}
+function swatches(elId,atual){
+ document.getElementById(elId).innerHTML=CORES_PART.map(function(cor){
+  return '<button type="button" data-cor="'+cor+'" onclick="escolherCor(this)" style="width:38px;height:38px;border-radius:50%;background:'+cor+';border:3px solid '+(cor===atual?'#111':'transparent')+';padding:0"></button>';
+ }).join('');
+}
+function escolherCor(btn){
+ [].forEach.call(btn.parentNode.children,function(b){b.style.border='3px solid transparent';});
+ btn.style.border='3px solid #111';btn.parentNode.dataset.cor=btn.dataset.cor;
+}
+function abrirConfig(){
+ var card=document.getElementById('configCard');card.style.display='block';
+ document.getElementById('cfgNomeA').value=CFG.pessoa_a;
+ document.getElementById('cfgNomeB').value=CFG.pessoa_b;
+ document.getElementById('cfgDivisao').value=CFG.divisao_a;
+ swatches('cfgCorA',CFG.cor_a);swatches('cfgCorB',CFG.cor_b);
+ document.getElementById('cfgCorA').dataset.cor=CFG.cor_a;
+ document.getElementById('cfgCorB').dataset.cor=CFG.cor_b;
+ card.scrollIntoView({behavior:'smooth'});
+}
+function salvarConfig(){
+ var nova={pessoa_a:document.getElementById('cfgNomeA').value.trim()||CFG.pessoa_a,
+  pessoa_b:document.getElementById('cfgNomeB').value.trim()||CFG.pessoa_b,
+  divisao_a:Math.min(100,Math.max(0,parseFloat(document.getElementById('cfgDivisao').value)||50)),
+  cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor};
+ api('salvarConfig',{config:nova}).then(function(){
+  if(usuario===CFG.pessoa_a)usuario=nova.pessoa_a;
+  else if(usuario===CFG.pessoa_b)usuario=nova.pessoa_b;
+  localStorage.setItem('usuario',usuario);
+  CFG=nova;aplicarConfig();
+  document.getElementById('configCard').style.display='none';
+  carregar();
+ }).catch(function(){alert('Erro ao salvar. Tente de novo.');});
+}var editandoId=null;var ultimos=[];
 var CORES=['#14532d','#c4532e','#177e70','#e0a100','#5b7fb8','#8a5ba6','#b84a6e','#6b8e23'];
 function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function api(a,d){d=d||{};d.acao=a;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).then(function(r){return r.json();});}
@@ -117,7 +178,7 @@ if(r.ok){usuario=r.nome;localStorage.setItem('usuario',usuario);mostrar();}
 else document.getElementById('loginErro').textContent=r.erro;}).catch(function(){document.getElementById('loginErro').textContent='Erro de conexão. Tente de novo.';});}
 function sair(){localStorage.removeItem('usuario');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
-document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregar();}
+document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
@@ -143,11 +204,11 @@ function categoriaNova(sel){
 function render(ls){ultimos=ls;atualizarCategorias(ls);
 var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
 ls.forEach(function(l){if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
-if(l.quem==='Carcius')pagoA+=l.valor;else pagoB+=l.valor;
-if(l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem==='Carcius')?(l.valor-pA):-pA;}
-else if(l.quem==='Carcius')indA+=l.valor;else indB+=l.valor;}});
+if(l.quem===CFG.pessoa_a)pagoA+=l.valor;else pagoB+=l.valor;
+if(l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem===CFG.pessoa_a)?(l.valor-pA):-pA;}
+else if(l.quem===CFG.pessoa_a)indA+=l.valor;else indB+=l.valor;}});
 document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
-document.getElementById('heroWho').textContent=acerto>0.004?'Euziane deve ao Carcius':acerto<-0.004?'Carcius deve à Euziane':'Vocês estão quites 🎉';
+document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
 document.getElementById('vEntradas').textContent=fmt(entradas);
 document.getElementById('vSaidas').textContent=fmt(saidas);
 document.getElementById('vSaldo').textContent=fmt(entradas-saidas);
@@ -180,7 +241,7 @@ el.className='val '+(sf>=0?'pos':'neg');
 }
 function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
-categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:50,pagamento:document.getElementById('pagamento').value};
+categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:CFG.divisao_a,pagamento:document.getElementById('pagamento').value};
 if(!l.valor){alert('Informe o valor.');return;}
 var chamada=editandoId?api('editar',{id:editandoId,lancamento:l}):api('adicionar',{lancamento:l});chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';carregar();});}
@@ -300,7 +361,7 @@ function mostrarImportacao(txt){
    var valorNu=parseFloat(mNu[4].replace(/\./g,'').replace(',','.'));
    if(descNu==='Carcius Jacinto'||descNu.length>60||valorNu<=0)continue;
    importados.push({data:anoNu+'-'+meses[mNu[2]]+'-'+mNu[1],tipo:'saida',descricao:descNu,valor:valorNu,
-    categoria:categoriaDe(descNu),quem:usuario,escopo:'casal',divisao:50,pagamento:'Cartão de crédito'});
+    categoria:categoriaDe(descNu),quem:usuario,escopo:'casal',divisao:CFG.divisao_a,pagamento:'Cartão de crédito'});
   }
   if(importados.length){prepararImportacao(txt);return;}
  }
@@ -316,7 +377,7 @@ function mostrarImportacao(txt){
   if(/Pagamento|Total/.test(desc)||desc.length>45||valor<=0)continue;
   var mes=parseInt(m[2]),a=mes>mesEmissao?ano-1:ano;
   importados.push({data:a+'-'+m[2]+'-'+m[1],tipo:'saida',descricao:desc,valor:valor,
-   categoria:categoriaDe(desc),quem:usuario,escopo:'casal',divisao:50,pagamento:'Cartão de crédito'});
+   categoria:categoriaDe(desc),quem:usuario,escopo:'casal',divisao:CFG.divisao_a,pagamento:'Cartão de crédito'});
  }
  if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse PDF.</b>';return;}
  prepararImportacao(txt);
@@ -324,9 +385,9 @@ function mostrarImportacao(txt){
 function prepararImportacao(txt){
  var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+l.valor;},0);
- var quemPadrao=/EUZIANE/i.test(txt)?'Euziane':usuario;
+ var quemPadrao=/EUZIANE/i.test(txt)?CFG.pessoa_b:usuario;
  card.innerHTML='<b>Importar fatura</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
- '<div class="row"><select id="impQuem"><option'+(quemPadrao==='Carcius'?' selected':'')+'>Carcius</option><option'+(quemPadrao==='Euziane'?' selected':'')+'>Euziane</option></select>'+
+ '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option><option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option></select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
  '<div style="max-height:260px;overflow:auto">'+importados.map(function(l){
    return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+'</span><span class="right neg"><b>−'+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
