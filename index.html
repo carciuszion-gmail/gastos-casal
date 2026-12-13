@@ -161,7 +161,12 @@ function salvarConfig(){
   pessoa_b:document.getElementById('cfgNomeB').value.trim()||CFG.pessoa_b,
   divisao_a:Math.min(100,Math.max(0,parseFloat(document.getElementById('cfgDivisao').value)||50)),
   cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor};
+ var mudouPct=nova.divisao_a!==CFG.divisao_a;
+ var recalcular=false;
+ if(mudouPct)recalcular=confirm('O novo percentual vale, por padrão, só para os novos lançamentos.\n\nQuer recalcular também os lançamentos antigos do casal com o novo percentual?');
  api('salvarConfig',{config:nova}).then(function(){
+  if(recalcular)return api('recalcularDivisao',{pct:nova.divisao_a});
+ }).then(function(){
   if(usuario===CFG.pessoa_a)usuario=nova.pessoa_a;
   else if(usuario===CFG.pessoa_b)usuario=nova.pessoa_b;
   localStorage.setItem('usuario',usuario);
