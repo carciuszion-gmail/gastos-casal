@@ -83,7 +83,21 @@ button.sec{background:#e3eee5;color:var(--green)}
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
 <select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
-<div class="card"><b>Lançamentos do mês</b><div id="lista"></div></div>
+<div class="card"><b>Lançamentos do mês</b>
+<div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
+<button class="sec" id="btnAlterar" style="width:auto;padding:8px 14px" disabled onclick="abrirAlterar()">Alterar selecionados</button></div>
+<div id="lista"></div></div>
+<div class="card" id="alterarCard" style="display:none"><b>Alterar selecionados</b>
+<div class="small">Preencha só os campos que quer mudar. Os vazios ficam como estão.</div>
+<div class="row"><select id="aTipo"><option value="">Tipo: manter</option><option value="saida">Saída</option><option value="entrada">Entrada</option></select>
+<input id="aValor" type="number" step="0.01" placeholder="Valor R$ (manter)"></div>
+<input id="aDescricao" placeholder="Descrição (manter)">
+<div class="row"><input id="aData" type="date"><select id="aQuem"><option value="">Quem: manter</option><option>Carcius</option><option>Euziane</option></select></div>
+<div class="row"><select id="aCategoria" onchange="categoriaNova(this)"><option value="">Categoria: manter</option></select>
+<select id="aEscopo"><option value="">Casal/Individual: manter</option><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
+<select id="aPagamento"><option value="">Pagamento: manter</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
+<div class="row"><button class="sec" onclick="document.getElementById('alterarCard').style.display='none'">Cancelar</button>
+<button onclick="aplicarAlterar()">Aplicar nos selecionados</button></div></div>
 </div></div>
 <div class="bottom" id="bottomBar" style="display:none"><div class="in">
 <button class="pill voice" onclick="falar()">🎤 Falar lançamento</button>
@@ -106,11 +120,11 @@ var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel',
 function atualizarCategorias(ls){
  var cats=CATS_BASE.slice();
  ls.forEach(function(l){if(l.categoria&&cats.indexOf(l.categoria)<0)cats.push(l.categoria);});
- [['categoria',''],['fCategoria','Categoria: todas']].forEach(function(par){
+ [['categoria',''],['fCategoria','Categoria: todas'],['aCategoria','Categoria: manter']].forEach(function(par){
   var sel=document.getElementById(par[0]),atual=sel.value;
   sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
    cats.map(function(c){return '<option'+(c===atual?' selected':'')+'>'+c+'</option>';}).join('')+
-   (par[0]==='categoria'?'<option value="__nova">＋ Nova categoria…</option>':'');
+   ((par[0]==='categoria'||par[0]==='aCategoria')?'<option value="__nova">＋ Nova categoria…</option>':'');
  });
 }
 function categoriaNova(sel){
@@ -148,12 +162,12 @@ else segs+='<path d="M '+pt(a0)+' A 70 70 0 '+(frac>0.5?1:0)+' 1 '+pt(a1)+'" fil
 document.getElementById('donut').innerHTML=cats.length?'<svg width="180" height="180" viewBox="0 0 180 180">'+segs+'<text x="90" y="86" text-anchor="middle" font-size="13" fill="#68766c">Saídas</text><text x="90" y="106" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">'+fmt(saidas)+'</text></svg>':'<span class="small">Sem saídas neste mês.</span>';
 document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
-document.getElementById('lista').innerHTML=filtrar(ls).slice().reverse().map(function(l){
-return '<div class="item"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
+document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=filtrar(ls).slice().reverse().map(function(l){
+return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
 '<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
-'<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';
+'<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
 }
 function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
@@ -181,6 +195,39 @@ c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo')
 return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e);});}
 function aplicarFiltros(){render(ultimos);toggleFiltros();}
 function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
+function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
+function atualizarSelecao(){
+ var n=selecionados().length,btn=document.getElementById('btnAlterar');
+ btn.disabled=n===0;btn.textContent=n?('Alterar selecionados ('+n+')'):'Alterar selecionados';
+ var todas=document.querySelectorAll('.sel');
+ document.getElementById('selTodos').checked=todas.length>0&&n===todas.length;
+}
+function selecionarTodos(cb){
+ [].forEach.call(document.querySelectorAll('.sel'),function(c){c.checked=cb.checked;});
+ atualizarSelecao();
+}
+function abrirAlterar(){
+ var card=document.getElementById('alterarCard');card.style.display='block';
+ card.scrollIntoView({behavior:'smooth'});
+}
+function aplicarAlterar(){
+ var campos={};
+ var v=function(id){return document.getElementById(id).value;};
+ if(v('aTipo'))campos.tipo=v('aTipo');
+ if(v('aValor'))campos.valor=parseFloat(v('aValor'));
+ if(v('aDescricao').trim())campos.descricao=v('aDescricao').trim();
+ if(v('aData'))campos.data=v('aData');
+ if(v('aQuem'))campos.quem=v('aQuem');
+ if(v('aCategoria')&&v('aCategoria')!=='__nova')campos.categoria=v('aCategoria');
+ if(v('aEscopo'))campos.escopo=v('aEscopo');
+ if(v('aPagamento'))campos.pagamento=v('aPagamento');
+ if(!Object.keys(campos).length){alert('Preencha pelo menos um campo.');return;}
+ api('editarVarios',{ids:selecionados(),campos:campos}).then(function(r){
+  document.getElementById('alterarCard').style.display='none';
+  alert(r.quantidade+' lançamentos alterados.');
+  carregar();
+ }).catch(function(){alert('Erro ao alterar. Tente de novo.');});
+}
 function excluir(id){if(confirm('Excluir este lançamento?'))api('excluir',{id:id}).then(carregar);}
 function falar(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){alert('Este navegador não suporta voz. Use o Chrome.');return;}
@@ -251,7 +298,7 @@ function mostrarImportacao(txt){
  '<div class="row"><select id="impQuem"><option'+(quemPadrao==='Carcius'?' selected':'')+'>Carcius</option><option'+(quemPadrao==='Euziane'?' selected':'')+'>Euziane</option></select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
  '<div style="max-height:260px;overflow:auto">'+importados.map(function(l){
-   return '<div class="item"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+'</span><span class="right neg"><b>−'+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
+   return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+'</span><span class="right neg"><b>−'+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
  '<div class="row"><button class="sec" onclick="document.getElementById(\'importCard\').style.display=\'none\'">Cancelar</button>'+
  '<button onclick="confirmarImportacao()">Importar todos</button></div>';
  card.scrollIntoView({behavior:'smooth'});
