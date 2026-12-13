@@ -68,6 +68,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="importarPDF(this)">
 <div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
+<input id="fTexto" placeholder="Buscar na descrição…" oninput="render(ultimos)">
 <div class="row"><select id="fPessoa"><option value="">Pessoa: todas</option><option>Carcius</option><option>Euziane</option></select>
 <select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
 <div class="row"><select id="fCategoria"><option value="">Categoria: todas</option><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
@@ -86,6 +87,9 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="card"><b>Lançamentos do mês</b>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
 <button class="sec" id="btnAlterar" style="width:auto;padding:8px 14px" disabled onclick="abrirAlterar()">Alterar selecionados</button></div>
+<div class="grid3" style="grid-template-columns:1fr 1fr;margin:10px 0">
+<div class="mini"><div class="lbl">Quantidade (filtrados)</div><div class="val" id="qtdFiltrados"></div></div>
+<div class="mini"><div class="lbl">Saldo (filtrados)</div><div class="val" id="saldoFiltrados"></div></div></div>
 <div id="lista"></div></div>
 <div class="card" id="alterarCard" style="display:none"><b>Alterar selecionados</b>
 <div class="small">Preencha só os campos que quer mudar. Os vazios ficam como estão.</div>
@@ -168,6 +172,11 @@ return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" st
 '<span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
+var fl=filtrar(ls);
+document.getElementById('qtdFiltrados').textContent=fl.length;
+var sf=fl.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
+var el=document.getElementById('saldoFiltrados');el.textContent=fmt(sf);
+el.className='val '+(sf>=0?'pos':'neg');
 }
 function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
@@ -191,10 +200,11 @@ document.getElementById('valor').value='';document.getElementById('descricao').v
 document.getElementById('formCard').style.display='none';}
 function toggleFiltros(){var f=document.getElementById('filtros');f.style.display=f.style.display==='block'?'none':'block';}
 function filtrar(ls){var p=document.getElementById('fPessoa').value,pg=document.getElementById('fPagamento').value,
-c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo').value,e=document.getElementById('fEscopo').value;
-return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e);});}
+c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo').value,e=document.getElementById('fEscopo').value,
+tx=document.getElementById('fTexto').value.trim().toLowerCase();
+return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e)&&(!tx||l.descricao.toLowerCase().indexOf(tx)>=0);});}
 function aplicarFiltros(){render(ultimos);toggleFiltros();}
-function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
+function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo','fTexto'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
 function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
 function atualizarSelecao(){
  var n=selecionados().length,btn=document.getElementById('btnAlterar');
