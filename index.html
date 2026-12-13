@@ -459,7 +459,7 @@ function mostrarImportacao(txt){
 }
 function prepararImportacao(txt,titulo){
  var card=document.getElementById('importCard');
- var total=importados.reduce(function(s,l){return s+l.valor;},0);
+ var total=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
  var quemPadrao=/EUZIANE/i.test(txt)?CFG.pessoa_b:usuario;
  card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
  '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option><option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option></select>'+
