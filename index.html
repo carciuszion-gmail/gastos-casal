@@ -98,7 +98,13 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="card"><b>Lançamentos do mês</b>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
-<button class="sec" id="btnAlterar" style="width:auto;padding:8px 14px" disabled onclick="abrirAlterar()">Alterar selecionados</button></div>
+<div style="position:relative">
+<button class="sec" id="btnOpcoes" style="width:auto;padding:8px 14px" disabled onclick="document.getElementById('menuOpcoes').style.display=document.getElementById('menuOpcoes').style.display==='block'?'none':'block'">Opções</button>
+<div id="menuOpcoes" style="display:none;position:absolute;right:0;top:110%;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:20;min-width:210px;padding:6px">
+<button class="sec" style="text-align:left;border:none" onclick="fecharMenu();abrirAlterar()">Alterar selecionados</button>
+<button class="sec" style="text-align:left;border:none" onclick="fecharMenu();excluirSelecionados()">Excluir selecionados</button>
+<button class="sec" style="text-align:left;border:none" onclick="fecharMenu();abrirCopiar()">Copiar selecionados</button>
+</div></div></div>
 <div class="grid3" style="grid-template-columns:1fr 1fr;margin:10px 0">
 <div class="mini"><div class="lbl">Quantidade (filtrados)</div><div class="val" id="qtdFiltrados"></div></div>
 <div class="mini"><div class="lbl">Saldo (filtrados)</div><div class="val" id="saldoFiltrados"></div></div></div>
@@ -274,13 +280,43 @@ function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo',
 function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
 function atualizarSelecao(){
  var n=selecionados().length,btn=document.getElementById('btnAlterar');
- btn.disabled=n===0;btn.textContent=n?('Alterar selecionados ('+n+')'):'Alterar selecionados';
+ btn.disabled=n===0;btn.textContent=n?('Opções ('+n+')'):'Opções';
+ if(n===0)document.getElementById('menuOpcoes').style.display='none';
  var todas=document.querySelectorAll('.sel');
  document.getElementById('selTodos').checked=todas.length>0&&n===todas.length;
 }
 function selecionarTodos(cb){
  [].forEach.call(document.querySelectorAll('.sel'),function(c){c.checked=cb.checked;});
  atualizarSelecao();
+}
+function fecharMenu(){document.getElementById('menuOpcoes').style.display='none';}
+function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
+function excluirSelecionados(){
+ var ids=selecionados();if(!ids.length)return;
+ if(!confirm('Excluir '+ids.length+' lançamento(s) selecionado(s)?'))return;
+ ids.reduce(function(p,id){return p.then(function(){return api('excluir',{id:id});});},Promise.resolve())
+ .then(carregar).catch(function(){alert('Erro ao excluir. Tente de novo.');carregar();});
+}
+function abrirCopiar(){
+ var card=document.getElementById('copiarCard');card.style.display='block';
+ card.scrollIntoView({behavior:'smooth'});
+}
+function copiarSelecionados(){
+ var destino=document.getElementById('copiarMes').value;
+ if(!destino){alert('Informe o ano e o mês de destino.');return;}
+ var ids=selecionados();
+ var lista=ultimos.filter(function(l){return ids.indexOf(l.id)>=0;}).map(function(l){
+  var dia=l.data.substring(8,10);
+  var ultimoDia=new Date(Number(destino.substring(0,4)),Number(destino.substring(5,7)),0).getDate();
+  if(Number(dia)>ultimoDia)dia=('0'+ultimoDia).slice(-2);
+  return {data:destino+'-'+dia,tipo:l.tipo,descricao:l.descricao,valor:l.valor,
+   categoria:l.categoria,quem:l.quem,escopo:l.escopo,divisao:l.divisao,pagamento:l.pagamento};
+ });
+ if(!lista.length)return;
+ if(!confirm('Copiar '+lista.length+' lançamento(s) para '+destino.substring(5,7)+'/'+destino.substring(0,4)+'?'))return;
+ api('importar',{lista:lista}).then(function(){
+  document.getElementById('copiarCard').style.display='none';carregar();
+ }).catch(function(){alert('Erro ao copiar. Tente de novo.');});
 }
 function abrirAlterar(){
  var card=document.getElementById('alterarCard');card.style.display='block';
