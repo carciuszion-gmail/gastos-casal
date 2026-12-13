@@ -109,6 +109,11 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="mini"><div class="lbl">Quantidade (filtrados)</div><div class="val" id="qtdFiltrados"></div></div>
 <div class="mini"><div class="lbl">Saldo (filtrados)</div><div class="val" id="saldoFiltrados"></div></div></div>
 <div id="lista"></div></div>
+<div class="card" id="copiarCard" style="display:none"><b>Copiar selecionados</b>
+<div class="small">Ano e mês de destino (o dia de cada lançamento é mantido)</div>
+<input type="month" id="copiarMes">
+<div class="row"><button class="sec" onclick="document.getElementById('copiarCard').style.display='none'">Cancelar</button>
+<button onclick="copiarSelecionados()">Copiar</button></div></div>
 <div class="card" id="alterarCard" style="display:none"><b>Alterar selecionados</b>
 <div class="small">Preencha só os campos que quer mudar. Os vazios ficam como estão.</div>
 <div class="row"><select id="aTipo"><option value="">Tipo: manter</option><option value="saida">Saída</option><option value="entrada">Entrada</option></select>
@@ -279,7 +284,7 @@ function aplicarFiltros(){render(ultimos);toggleFiltros();}
 function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo','fTexto'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
 function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
 function atualizarSelecao(){
- var n=selecionados().length,btn=document.getElementById('btnAlterar');
+ var n=selecionados().length,btn=document.getElementById('btnOpcoes');
  btn.disabled=n===0;btn.textContent=n?('Opções ('+n+')'):'Opções';
  if(n===0)document.getElementById('menuOpcoes').style.display='none';
  var todas=document.querySelectorAll('.sel');
