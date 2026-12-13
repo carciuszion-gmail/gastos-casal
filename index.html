@@ -85,7 +85,9 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="person b" id="cardB"><div class="name" id="nomeB">Euziane</div><div class="amt" id="amtB"></div><div class="small" id="detB"></div></div></div>
 <div class="card"><b>Relatório por categoria</b><div id="donut" style="text-align:center;margin:10px 0"></div><div id="legenda"></div></div>
 <div class="row"><button class="sec" onclick="toggleFiltros()">⚙ Filtros</button><button class="sec" onclick="document.getElementById('pdfInput').click()">⬆ Importar fatura</button></div>
+<div class="row"><button class="sec" onclick="document.getElementById('csvInput').click()">⬆ Importar extrato</button></div>
 <input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="importarPDF(this)">
+<input type="file" id="csvInput" accept=".csv,text/csv" style="display:none" onchange="importarCSV(this)">
 <div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
 <input id="fTexto" placeholder="Buscar na descrição…" oninput="render(ultimos)">
@@ -455,23 +457,54 @@ function mostrarImportacao(txt){
  if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse PDF.</b>';return;}
  prepararImportacao(txt);
 }
-function prepararImportacao(txt){
+function prepararImportacao(txt,titulo){
  var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+l.valor;},0);
  var quemPadrao=/EUZIANE/i.test(txt)?CFG.pessoa_b:usuario;
- card.innerHTML='<b>Importar fatura</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
+ card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
  '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option><option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option></select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
- '<div style="max-height:260px;overflow:auto">'+importados.map(function(l){
-   return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+'</span><span class="right neg"><b>−'+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
+ '<div style="max-height:260px;overflow:auto">'+importados.map(function(l,i){
+   return '<div class="item"><input type="checkbox" class="impSel" checked value="'+i+'" style="width:auto;flex:0 0 auto"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+'</span><span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
  '<div class="row"><button class="sec" onclick="document.getElementById(\'importCard\').style.display=\'none\'">Cancelar</button>'+
  '<button onclick="confirmarImportacao()">Importar todos</button></div>';
  card.scrollIntoView({behavior:'smooth'});
 }
+function categoriaAuto(d){d=d.toLowerCase();
+ if(/supermercado|mercado|atacadista/.test(d))return 'Mercado';
+ if(/farma|droga|raia/.test(d))return 'Saúde';
+ if(/uber/.test(d))return 'Transporte';
+ if(/ifood|ifd/.test(d))return 'Lazer';
+ if(/boleto|fatura/.test(d))return 'Contas';
+ return 'Outros';}
+function importarCSV(input){
+ var file=input.files[0];if(!file)return;
+ var card=document.getElementById('importCard');card.style.display='block';
+ card.innerHTML='<b>Lendo extrato…</b>';
+ file.text().then(function(txt){
+  importados=[];
+  txt.split(/\r?\n/).forEach(function(linha){
+   var m=linha.match(/^(\d{2})\/(\d{2})\/(\d{4}),(-?[\d.]+),[^,]*,(.+)$/);
+   if(!m)return;
+   var valor=parseFloat(m[4]);if(!valor)return;
+   var desc=m[5].trim();
+   var pag=/pix/i.test(desc)?'Pix':/débito|debito/i.test(desc)?'Débito':'Transferência';
+   importados.push({data:m[3]+'-'+m[2]+'-'+m[1],tipo:valor>0?'entrada':'saida',
+    descricao:desc,valor:Math.abs(valor),categoria:categoriaAuto(desc),
+    escopo:'casal',divisao:CFG.divisao_a,pagamento:pag});
+  });
+  if(!importados.length){card.innerHTML='<b>Nenhuma movimentação encontrada nesse arquivo.</b>';return;}
+  prepararImportacao('','Importar extrato');
+ }).catch(function(){card.innerHTML='<b>Não consegui ler esse arquivo.</b>';});
+ input.value='';
+}
 function confirmarImportacao(){
  var quem=document.getElementById('impQuem').value,escopo=document.getElementById('impEscopo').value;
- importados.forEach(function(l){l.quem=quem;l.escopo=escopo;});
- api('importar',{lista:importados}).then(function(r){
+ var marcados=[].map.call(document.querySelectorAll('.impSel:checked'),function(c){return Number(c.value);});
+ var lista=importados.filter(function(l,i){return marcados.indexOf(i)>=0;});
+ if(!lista.length){alert('Selecione ao menos um lançamento.');return;}
+ lista.forEach(function(l){l.quem=quem;l.escopo=escopo;});
+ api('importar',{lista:lista}).then(function(r){
   document.getElementById('importCard').style.display='none';
   alert(r.quantidade+' lançamentos importados.');
   carregar();
