@@ -277,6 +277,23 @@ function mostrarImportacao(txt){
  var emissao=txt.match(/Emiss[aã]o:\s*(\d{2})\/(\d{2})\/(\d{4})/);
  var ano=emissao?parseInt(emissao[3]):new Date().getFullYear();
  var mesEmissao=emissao?parseInt(emissao[2]):12;
+ if(/TRANSA/i.test(txt)&&/R\$/.test(txt)){
+  var meses={JAN:'01',FEV:'02',MAR:'03',ABR:'04',MAI:'05',JUN:'06',JUL:'07',AGO:'08',SET:'09',OUT:'10',NOV:'11',DEZ:'12'};
+  var emissaoNu=txt.match(/EMISSÃO E ENVIO\s*\d{2}\s+\w{3}\s+(\d{4})/i);
+  var anoNu=emissaoNu?parseInt(emissaoNu[1]):new Date().getFullYear();
+  var tNu=txt.substring(txt.search(/TRANSA/i)).split(/Pagamentos\s+-R\$/)[0];
+  importados=[];
+  var reNu=/(\d{2})\s+(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\s+(?:•+\s*\d{4}\s+)?(.+?)\s{2,}R\$\s*([\d.]+,\d{2})/g,mNu;
+  while((mNu=reNu.exec(tNu))!==null){
+   var descNu=mNu[3].replace(/\s+/g,' ').trim()
+     .replace(/^\d{2}\s+\w{3}\s+•+\s*\d{4}\s+/,'');
+   var valorNu=parseFloat(mNu[4].replace(/\./g,'').replace(',','.'));
+   if(descNu==='Carcius Jacinto'||descNu.length>60||valorNu<=0)continue;
+   importados.push({data:anoNu+'-'+meses[mNu[2]]+'-'+mNu[1],tipo:'saida',descricao:descNu,valor:valorNu,
+    categoria:categoriaDe(descNu),quem:usuario,escopo:'casal',divisao:50,pagamento:'Cartão de crédito'});
+  }
+  if(importados.length){prepararImportacao(txt);return;}
+ }
  var corte=txt.toLowerCase().indexOf('compras parceladas');
  if(corte>0)txt=txt.substring(0,corte);
  var inicio=txt.toLowerCase().indexOf('compras e saques');
@@ -292,6 +309,10 @@ function mostrarImportacao(txt){
    categoria:categoriaDe(desc),quem:usuario,escopo:'casal',divisao:50,pagamento:'Cartão de crédito'});
  }
  if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse PDF.</b>';return;}
+ prepararImportacao(txt);
+}
+function prepararImportacao(txt){
+ var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+l.valor;},0);
  var quemPadrao=/EUZIANE/i.test(txt)?'Euziane':usuario;
  card.innerHTML='<b>Importar fatura</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
