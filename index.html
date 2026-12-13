@@ -40,6 +40,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 .pill{flex:1;border-radius:999px;padding:15px;font-size:16px}
 .pill.voice{background:#fff;color:var(--green);border:2px solid var(--green)}
 #formCard{display:none}
+.iconbtn{background:none;border:0;width:auto;padding:6px;margin:0;color:var(--muted);vertical-align:middle}
+.iconbtn svg{width:18px;height:18px;display:block}
 @media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}}
 </style></head><body><div class="wrap">
 <h1>Controle de Gastos do Casal</h1>
@@ -60,21 +62,22 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="person a"><div class="name">Carcius</div><div class="amt" id="amtA"></div><div class="small" id="detA"></div></div>
 <div class="person b"><div class="name">Euziane</div><div class="amt" id="amtB"></div><div class="small" id="detB"></div></div></div>
 <div class="card"><b>Relatório por categoria</b><div id="donut" style="text-align:center;margin:10px 0"></div><div id="legenda"></div></div>
-<div class="card" id="formCard"><b>Novo lançamento</b>
+<div class="card" id="formCard"><b id="formTitulo">Novo lançamento</b>
 <div class="row"><select id="tipo"><option value="saida">Saída</option><option value="entrada">Entrada</option></select>
 <input id="valor" type="number" step="0.01" placeholder="Valor R$"></div>
 <input id="descricao" placeholder="Descrição (ex.: Mercado)">
+<div class="row"><input id="data" type="date"><select id="quem"><option>Carcius</option><option>Euziane</option></select></div>
 <div class="row"><select id="categoria"><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
-<button onclick="salvar()">Salvar</button></div>
+<div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="card"><b>Lançamentos do mês</b><div id="lista"></div></div>
 </div></div>
 <div class="bottom" id="bottomBar" style="display:none"><div class="in">
 <button class="pill voice" onclick="falar()">🎤 Falar lançamento</button>
-<button class="pill" onclick="toggleForm()">＋ Novo gasto</button></div></div>
+<button class="pill" onclick="toggleForm()">＋ Novo lançamento</button></div></div>
 <script>
 var API='https://script.google.com/macros/s/AKfycbyTsDeIG-cky4dB4espGd1GLR-8x7zB5B2Qiddi8rQS0glztdB-IaVbfWG9y0Cdh6Ot/exec';
-var usuario=localStorage.getItem('usuario')||'';
+var usuario=localStorage.getItem('usuario')||'';var editandoId=null;var ultimos=[];
 var CORES=['#14532d','#c4532e','#177e70','#e0a100','#5b7fb8','#8a5ba6','#b84a6e','#6b8e23'];
 function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function api(a,d){d=d||{};d.acao=a;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).then(function(r){return r.json();});}
@@ -85,8 +88,8 @@ function sair(){localStorage.removeItem('usuario');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
 document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregar();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
-function toggleForm(){var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
-function render(ls){
+function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
+function render(ls){ultimos=ls;
 var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
 ls.forEach(function(l){if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem==='Carcius')pagoA+=l.valor;else pagoB+=l.valor;
@@ -116,14 +119,25 @@ document.getElementById('lista').innerHTML=ls.slice().reverse().map(function(l){
 return '<div class="item"><span>'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
 '<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+'</span></span>'+
 '<span class="'+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
-' <a href="#" onclick="excluir('+l.id+');return false;">🗑</a></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';
+' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
+'<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';
 }
-function salvar(){var l={data:new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
+function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
-categoria:document.getElementById('categoria').value,quem:usuario,escopo:document.getElementById('escopo').value,divisao:50};
+categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:50};
 if(!l.valor){alert('Informe o valor.');return;}
-api('adicionar',{lancamento:l}).then(function(){document.getElementById('valor').value='';document.getElementById('descricao').value='';
+var chamada=editandoId?api('editar',{id:editandoId,lancamento:l}):api('adicionar',{lancamento:l});chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';carregar();});}
+function editarItem(id){var l=ultimos.filter(function(x){return x.id===id;})[0];if(!l)return;editandoId=id;
+document.getElementById('formTitulo').textContent='Editar lançamento';
+document.getElementById('tipo').value=l.tipo;document.getElementById('valor').value=l.valor;
+document.getElementById('descricao').value=l.descricao;document.getElementById('categoria').value=l.categoria;
+document.getElementById('escopo').value=l.escopo;document.getElementById('quem').value=l.quem;
+document.getElementById('data').value=l.data;
+var f=document.getElementById('formCard');f.style.display='block';f.scrollIntoView({behavior:'smooth'});}
+function cancelarEdicao(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';
+document.getElementById('valor').value='';document.getElementById('descricao').value='';
+document.getElementById('formCard').style.display='none';}
 function excluir(id){if(confirm('Excluir este lançamento?'))api('excluir',{id:id}).then(carregar);}
 function falar(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){alert('Este navegador não suporta voz. Use o Chrome.');return;}
