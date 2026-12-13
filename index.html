@@ -17,8 +17,8 @@ h1{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:6px 0 2px}
 .hero .lbl{opacity:.85;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 .hero .big{font-family:'Bricolage Grotesque',sans-serif;font-size:40px;font-weight:800;margin:6px 0}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.mini{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(20,60,35,.07)}
-.mini .lbl{color:var(--muted);font-size:12px}.mini .val{font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;margin-top:4px}
+.mini{background:var(--card);border-radius:18px;padding:14px 10px;min-width:0;overflow:hidden;box-shadow:0 2px 10px rgba(20,60,35,.07)}
+.mini .lbl{color:var(--muted);font-size:12px}.mini .val{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(13px,4vw,17px);margin-top:4px;white-space:nowrap}
 .pos{color:#15803d}.neg{color:#b91c1c}
 .progress{height:10px;background:#dce8de;border-radius:6px;overflow:hidden;margin-top:8px}
 .progress>div{height:100%;background:var(--green2);border-radius:6px}
@@ -31,17 +31,19 @@ input,select,button{font-size:16px;padding:12px;border-radius:14px;border:1px so
 button{background:var(--green);color:#fff;border:0;font-weight:600;cursor:pointer}
 button.sec{background:#e3eee5;color:var(--green)}
 .row{display:flex;gap:8px}.row>*{flex:1}
-.item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .small{color:var(--muted);font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .legend{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
 .bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(237,242,238,.92);backdrop-filter:blur(8px);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .bottom .in{max-width:640px;margin:0 auto;display:flex;gap:10px}
-.pill{flex:1;border-radius:999px;padding:15px;font-size:16px}
+.pill{flex:1;min-width:0;border-radius:999px;padding:15px 6px;font-size:15px;white-space:nowrap}
 .pill.voice{background:#fff;color:var(--green);border:2px solid var(--green)}
 #formCard{display:none}
 .iconbtn{background:none;border:0;width:auto;padding:6px;margin:0;color:var(--muted);vertical-align:middle}
 .iconbtn svg{width:18px;height:18px;display:block}
+.item .right{display:flex;align-items:center;gap:2px;white-space:nowrap;flex:0 0 auto}
+.item .left{min-width:0}
 @media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}}
 </style></head><body><div class="wrap">
 <h1>Controle de Gastos do Casal</h1>
@@ -116,9 +118,9 @@ document.getElementById('donut').innerHTML=cats.length?'<svg width="180" height=
 document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
 document.getElementById('lista').innerHTML=ls.slice().reverse().map(function(l){
-return '<div class="item"><span>'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
+return '<div class="item"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
 '<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+'</span></span>'+
-'<span class="'+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
+'<span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';
 }
