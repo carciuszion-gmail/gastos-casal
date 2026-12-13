@@ -64,7 +64,9 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="person a"><div class="name">Carcius</div><div class="amt" id="amtA"></div><div class="small" id="detA"></div></div>
 <div class="person b"><div class="name">Euziane</div><div class="amt" id="amtB"></div><div class="small" id="detB"></div></div></div>
 <div class="card"><b>Relatório por categoria</b><div id="donut" style="text-align:center;margin:10px 0"></div><div id="legenda"></div></div>
-<button class="sec" onclick="toggleFiltros()">⚙ Filtros</button>
+<div class="row"><button class="sec" onclick="toggleFiltros()">⚙ Filtros</button><button class="sec" onclick="document.getElementById('pdfInput').click()">⬆ Importar fatura</button></div>
+<input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="importarPDF(this)">
+<div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
 <div class="row"><select id="fPessoa"><option value="">Pessoa: todas</option><option>Carcius</option><option>Euziane</option></select>
 <select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
@@ -167,4 +169,76 @@ document.getElementById('formCard').style.display='block';document.getElementByI
 r.start();}
 if(usuario)mostrar();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
+var importados=[];
+function categoriaDe(d){d=d.toUpperCase();
+ if(/SUPERMERCADO|MERCADO|ATACADISTA/.test(d))return 'Mercado';
+ if(/FARMA|DROGA|RAIA/.test(d))return 'Saúde';
+ if(/UBER/.test(d))return 'Transporte';
+ if(/IFOOD|IFD\*/.test(d))return 'Lazer';
+ return 'Outros';}
+function importarPDF(input){
+ var file=input.files[0];if(!file)return;
+ var card=document.getElementById('importCard');card.style.display='block';card.innerHTML='<b>Lendo a fatura…</b>';
+ var sc=document.createElement('script');
+ sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+ sc.onload=function(){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(pdf){
+   var pages=[];for(var i=1;i<=pdf.numPages;i++)pages.push(pdf.getPage(i));
+   return Promise.all(pages);
+  }).then(function(pages){
+   return Promise.all(pages.map(function(pg){return pg.getTextContent().then(function(tc){
+    var lines={};
+    tc.items.forEach(function(it){var y=Math.round(it.transform[5]);(lines[y]=lines[y]||[]).push(it);});
+    return Object.keys(lines).sort(function(a,b){return b-a;}).map(function(y){
+     return lines[y].sort(function(a,b){return a.transform[4]-b.transform[4];}).map(function(it){return it.str;}).join('  ');
+    }).join('\n');
+   });}));
+  }).then(function(textos){mostrarImportacao(textos.join('\n'));})
+  .catch(function(e){card.innerHTML='<b>Não consegui ler esse PDF.</b><div class="small">'+e.message+'</div>';});
+ };
+ document.head.appendChild(sc);
+ input.value='';
+}
+function mostrarImportacao(txt){
+ var card=document.getElementById('importCard');
+ var emissao=txt.match(/Emiss[aã]o:\s*(\d{2})\/(\d{2})\/(\d{4})/);
+ var ano=emissao?parseInt(emissao[3]):new Date().getFullYear();
+ var mesEmissao=emissao?parseInt(emissao[2]):12;
+ var corte=txt.toLowerCase().indexOf('compras parceladas');
+ if(corte>0)txt=txt.substring(0,corte);
+ var inicio=txt.toLowerCase().indexOf('compras e saques');
+ if(inicio>0)txt=txt.substring(inicio);
+ importados=[];
+ var re=/(\d{2})\/(\d{2})\s{2,}(.+?)\s{2,}(-?[\d.]+,\d{2})(?=\s|$)/g,m;
+ while((m=re.exec(txt))!==null){
+  var desc=m[3].replace(/\s+/g,' ').trim();
+  var valor=parseFloat(m[4].replace(/\./g,'').replace(',','.'));
+  if(/Pagamento|Total/.test(desc)||desc.length>45||valor<=0)continue;
+  var mes=parseInt(m[2]),a=mes>mesEmissao?ano-1:ano;
+  importados.push({data:a+'-'+m[2]+'-'+m[1],tipo:'saida',descricao:desc,valor:valor,
+   categoria:categoriaDe(desc),quem:usuario,escopo:'casal',divisao:50,pagamento:'Cartão de crédito'});
+ }
+ if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse PDF.</b>';return;}
+ var total=importados.reduce(function(s,l){return s+l.valor;},0);
+ var quemPadrao=/EUZIANE/i.test(txt)?'Euziane':usuario;
+ card.innerHTML='<b>Importar fatura</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
+ '<div class="row"><select id="impQuem"><option'+(quemPadrao==='Carcius'?' selected':'')+'>Carcius</option><option'+(quemPadrao==='Euziane'?' selected':'')+'>Euziane</option></select>'+
+ '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
+ '<div style="max-height:260px;overflow:auto">'+importados.map(function(l){
+   return '<div class="item"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+'</span><span class="right neg"><b>−'+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
+ '<div class="row"><button class="sec" onclick="document.getElementById(\'importCard\').style.display=\'none\'">Cancelar</button>'+
+ '<button onclick="confirmarImportacao()">Importar todos</button></div>';
+ card.scrollIntoView({behavior:'smooth'});
+}
+function confirmarImportacao(){
+ var quem=document.getElementById('impQuem').value,escopo=document.getElementById('impEscopo').value;
+ importados.forEach(function(l){l.quem=quem;l.escopo=escopo;});
+ api('importar',{lista:importados}).then(function(r){
+  document.getElementById('importCard').style.display='none';
+  alert(r.quantidade+' lançamentos importados.');
+  carregar();
+ }).catch(function(){alert('Erro ao importar. Tente de novo.');});
+}
 </script></body></html>
