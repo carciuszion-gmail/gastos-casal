@@ -77,6 +77,10 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="cfgVencA" type="number" min="1" max="31" step="1" placeholder="Ex.: 9">
 <div class="small">Dia do vencimento do cartão do participante 2</div>
 <input id="cfgVencB" type="number" min="1" max="31" step="1" placeholder="Ex.: 6">
+<div class="small">Dia do fechamento do cartão do participante 1</div>
+<input id="cfgFechaA" type="number" min="1" max="31" step="1" placeholder="Ex.: 2">
+<div class="small">Dia do fechamento do cartão do participante 2</div>
+<input id="cfgFechaB" type="number" min="1" max="31" step="1" placeholder="Ex.: 29">
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
@@ -157,7 +161,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <script>
 var API='https://script.google.com/macros/s/AKfycbyTsDeIG-cky4dB4espGd1GLR-8x7zB5B2Qiddi8rQS0glztdB-IaVbfWG9y0Cdh6Ot/exec';
 var usuario=localStorage.getItem('usuario')||'';
-var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb',vencimento_a:0,vencimento_b:0};
+var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb',vencimento_a:0,vencimento_b:0,fechamento_a:0,fechamento_b:0};
 var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92400e'];
 function aplicarConfig(){
  document.getElementById('subtitulo').textContent=CFG.pessoa_a+' & '+CFG.pessoa_b+' · gastos divididos com carinho';
@@ -189,6 +193,8 @@ function abrirConfig(){
  document.getElementById('cfgDivisao').value=CFG.divisao_a;
  document.getElementById('cfgVencA').value=CFG.vencimento_a||'';
  document.getElementById('cfgVencB').value=CFG.vencimento_b||'';
+ document.getElementById('cfgFechaA').value=CFG.fechamento_a||'';
+ document.getElementById('cfgFechaB').value=CFG.fechamento_b||'';
  swatches('cfgCorA',CFG.cor_a);swatches('cfgCorB',CFG.cor_b);
  document.getElementById('cfgCorA').dataset.cor=CFG.cor_a;
  document.getElementById('cfgCorB').dataset.cor=CFG.cor_b;
@@ -199,7 +205,8 @@ function salvarConfig(){
   pessoa_b:document.getElementById('cfgNomeB').value.trim()||CFG.pessoa_b,
   divisao_a:Math.min(100,Math.max(0,parseFloat(document.getElementById('cfgDivisao').value)||50)),
   cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor,
-  vencimento_a:parseInt(document.getElementById('cfgVencA').value)||0,vencimento_b:parseInt(document.getElementById('cfgVencB').value)||0};
+  vencimento_a:parseInt(document.getElementById('cfgVencA').value)||0,vencimento_b:parseInt(document.getElementById('cfgVencB').value)||0,
+  fechamento_a:parseInt(document.getElementById('cfgFechaA').value)||0,fechamento_b:parseInt(document.getElementById('cfgFechaB').value)||0};
  var mudouPct=nova.divisao_a!==CFG.divisao_a;
  var recalcular=false;
  if(mudouPct)recalcular=confirm('O novo percentual vale, por padrão, só para os novos lançamentos.\n\nQuer recalcular também os lançamentos antigos do casal com o novo percentual?');
@@ -289,7 +296,15 @@ function vencimentoDe(quem){return quem===CFG.pessoa_a?CFG.vencimento_a:CFG.venc
 function dataVencimento(dataCompra,quem,parcela){
  var dia=vencimentoDe(quem);if(!dia)return dataCompra;
  var a=Number(dataCompra.substring(0,4)),m=Number(dataCompra.substring(5,7)),d=Number(dataCompra.substring(8,10));
- if(d>=dia)m++;
+ var fecha=quem===CFG.pessoa_a?CFG.fechamento_a:CFG.fechamento_b;
+ if(fecha){
+  // proximo fechamento depois da compra; vencimento e o primeiro dia 'dia' apos ele
+  var fa=a,fm=m;
+  if(d>fecha)fm++;
+  while(fm>12){fm-=12;fa++;}
+  a=fa;m=fm;
+  if(dia<=fecha)m++;
+ }else if(d>=dia)m++;
  m+=(parcela||0);
  while(m>12){m-=12;a++;}
  var ultimo=new Date(a,m,0).getDate();
