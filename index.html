@@ -136,7 +136,10 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="row"><input id="fTexto" style="flex:1" placeholder="Buscar descrição ou valor…" oninput="render(ultimos)">
 <select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select></div>
-<div class="card"><b>Lançamentos do mês</b>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Lançamentos do mês</b>
+<span style="display:flex;gap:4px;align-items:center"><select id="ordenarPor" onchange="render(ultimos)" style="width:auto;padding:4px 6px;font-size:12px;border-radius:8px">
+<option value="">Ordenar</option><option value="data">Data</option><option value="descricao">Descrição</option><option value="valor">Valor</option></select>
+<button class="iconbtn" id="ordenarDir" aria-label="Crescente ou decrescente" onclick="alternarDirecao()" style="font-size:14px;padding:4px">↑</button></span></div>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
 <div style="position:relative">
 <button class="sec" id="btnOpcoes" style="width:auto;padding:8px 14px" disabled onclick="document.getElementById('menuOpcoes').style.display=document.getElementById('menuOpcoes').style.display==='block'?'none':'block'">Opções</button>
@@ -302,7 +305,7 @@ else segs+='<path d="M '+pt(a0)+' A 70 70 0 '+(frac>0.5?1:0)+' 1 '+pt(a1)+'" fil
 document.getElementById('donut').innerHTML=cats.length?'<svg width="180" height="180" viewBox="0 0 180 180">'+segs+'<text x="90" y="86" text-anchor="middle" font-size="13" fill="#68766c">Saídas</text><text x="90" y="106" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">'+fmt(saidas)+'</text></svg>':'<span class="small">Sem saídas neste mês.</span>';
 document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
-document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=filtrar(ls).slice().reverse().map(function(l){
+document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=ordenar(filtrar(ls)).map(function(l){
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
 '<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
@@ -369,6 +372,16 @@ var f=document.getElementById('formCard');f.style.display='block';f.scrollIntoVi
 function cancelarEdicao(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';
 document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';}
+var ordemDir=1;
+function alternarDirecao(){ordemDir*=-1;document.getElementById('ordenarDir').textContent=ordemDir>0?'↑':'↓';render(ultimos);}
+function ordenar(ls){
+ var campo=document.getElementById('ordenarPor').value;
+ if(!campo)return ls.slice().reverse();
+ return ls.slice().sort(function(a,b){
+  var r=campo==='valor'?a.valor-b.valor:campo==='data'?(a.data<b.data?-1:a.data>b.data?1:0):a.descricao.localeCompare(b.descricao,'pt-BR');
+  return r*ordemDir;
+ });
+}
 function toggleFiltros(){var f=document.getElementById('filtros');f.style.display=f.style.display==='block'?'none':'block';}
 function filtrar(ls){var p=document.getElementById('fPessoa').value,pg=document.getElementById('fPagamento').value,
 c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo').value,e=document.getElementById('fEscopo').value,
