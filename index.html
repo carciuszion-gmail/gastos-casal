@@ -222,6 +222,7 @@ var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel',
 function atualizarCategorias(ls){
  var cats=CATS_BASE.slice();
  ls.forEach(function(l){if(l.categoria&&cats.indexOf(l.categoria)<0)cats.push(l.categoria);});
+ cats.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
  [['categoria',''],['fCategoria','Categoria: todas'],['aCategoria','Categoria: manter']].forEach(function(par){
   var sel=document.getElementById(par[0]),atual=sel.value;
   sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
