@@ -95,9 +95,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
-<div class="row"><div class="row" style="flex:1;margin:0"><select id="mesSel" onchange="sincronizarMes()"><option value="01">Jan</option><option value="02">Fev</option><option value="03">Mar</option><option value="04">Abr</option><option value="05">Mai</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Ago</option><option value="09">Set</option><option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option></select><select id="anoSel" onchange="sincronizarMes()"></select></div>
-<select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select>
-<input type="hidden" id="mes"></div>
+<div class="row"><input type="month" id="mes" onchange="carregar()"></div>
 <div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
@@ -136,7 +134,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
 <div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
-<input id="fTexto" placeholder="Buscar na descrição…" oninput="render(ultimos)">
+<div class="row"><input id="fTexto" style="flex:1" placeholder="Buscar na descrição…" oninput="render(ultimos)">
+<select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select></div>
 <div class="card"><b>Lançamentos do mês</b>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
 <div style="position:relative">
@@ -247,11 +246,7 @@ if(r.ok){usuario=r.nome;localStorage.setItem('usuario',usuario);mostrar();}
 else document.getElementById('loginErro').textContent=r.erro;}).catch(function(){document.getElementById('loginErro').textContent='Erro de conexão. Tente de novo.';});}
 function sair(){localStorage.removeItem('usuario');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
-document.getElementById('bottomBar').style.display='block';(function(){var hoje=new Date(),ano=hoje.getFullYear(),sel=document.getElementById('anoSel');
-for(var a=ano-3;a<=ano+3;a++){var o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o);}
-sel.value=ano;document.getElementById('mesSel').value=('0'+(hoje.getMonth()+1)).slice(-2);
-document.getElementById('mes').value=ano+'-'+document.getElementById('mesSel').value;})();carregarConfig();carregar();}
-function sincronizarMes(){document.getElementById('mes').value=document.getElementById('anoSel').value+'-'+document.getElementById('mesSel').value;carregar();}
+document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
