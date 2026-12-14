@@ -97,7 +97,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="card"><b>Relatório por categoria</b><div id="donut" style="text-align:center;margin:10px 0"></div><div id="legenda"></div></div>
 <div class="row"><button class="sec" onclick="toggleFiltros()">⚙ Filtros</button><button class="sec" onclick="document.getElementById('pdfInput').click()">⬆ Importar fatura</button></div>
 <div class="row"><button class="sec" onclick="document.getElementById('csvInput').click()">⬆ Importar extrato</button></div>
-<input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="importarPDF(this)">
+<input type="file" id="pdfInput" accept="application/pdf,.csv,text/csv" style="display:none" onchange="importarPDF(this)">
 <input type="file" id="csvInput" accept=".csv,text/csv" style="display:none" onchange="importarCSV(this)">
 <div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
@@ -408,6 +408,7 @@ function categoriaDe(d){d=d.toUpperCase();
  return 'Outros';}
 function importarPDF(input){
  var file=input.files[0];if(!file)return;
+ if(/\.csv$/i.test(file.name)||file.type==='text/csv'){importarFaturaCSV(file);input.value='';return;}
  var card=document.getElementById('importCard');card.style.display='block';card.innerHTML='<b>Lendo a fatura…</b>';
  var sc=document.createElement('script');
  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -489,6 +490,24 @@ function categoriaAuto(d){d=d.toLowerCase();
  if(/ifood|ifd/.test(d))return 'Lazer';
  if(/boleto|fatura/.test(d))return 'Contas';
  return 'Outros';}
+function importarFaturaCSV(file){
+ var card=document.getElementById('importCard');card.style.display='block';
+ card.innerHTML='<b>Lendo a fatura…</b>';
+ file.text().then(function(txt){
+  importados=[];
+  txt.split(/\r?\n/).forEach(function(linha){
+   var m=linha.match(/^(\d{4}-\d{2}-\d{2}),(.+),"?(-?[\d.,\s]+)"?$/);
+   if(!m)return;
+   var valor=parseFloat(m[3].replace(/\s/g,'').replace(/\./g,'').replace(',','.'));
+   if(!valor||valor<0)return;
+   var desc=m[2].replace(/^"|"$/g,'').trim();
+   importados.push({data:m[1],tipo:'saida',descricao:desc,valor:valor,
+    categoria:categoriaAuto(desc),escopo:'casal',divisao:CFG.divisao_a,pagamento:'Cartão de crédito'});
+  });
+  if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse CSV.</b>';return;}
+  prepararImportacao('','Importar fatura');
+ }).catch(function(){card.innerHTML='<b>Não consegui ler esse arquivo.</b>';});
+}
 function importarCSV(input){
  var file=input.files[0];if(!file)return;
  var card=document.getElementById('importCard');card.style.display='block';
