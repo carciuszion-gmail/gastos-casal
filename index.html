@@ -95,7 +95,9 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
-<div class="row"><input type="month" id="mes" onchange="carregar()"><button class="sec" style="flex:0 0 90px" onclick="sair()">Sair</button></div>
+<div class="row"><input type="month" id="mes" onchange="carregar()">
+<select id="fPessoa" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select>
+<button class="sec" style="flex:0 0 70px" onclick="sair()">Sair</button></div>
 <div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
@@ -120,9 +122,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input type="file" id="csvInput" accept=".csv,text/csv" style="display:none" onchange="importarCSV(this)">
 <div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
-<input id="fTexto" placeholder="Buscar na descrição…" oninput="render(ultimos)">
-<div class="row"><select id="fPessoa"><option value="">Pessoa: todas</option><option>Carcius</option><option>Euziane</option></select>
-<select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div></div>
+<div class="row"><select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
 <div class="row"><select id="fCategoria"><option value="">Categoria: todas</option><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="fTipo"><option value="">Tipo: todos</option><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
 <select id="fEscopo"><option value="">Individual/Casal: todos</option><option value="individual">Individual</option><option value="casal">Casal</option></select>
@@ -136,6 +136,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
 <div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
+<input id="fTexto" placeholder="Buscar na descrição…" oninput="render(ultimos)">
 <div class="card"><b>Lançamentos do mês</b>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
 <div style="position:relative">
@@ -180,7 +181,7 @@ function aplicarConfig(){
  document.getElementById('nomeB').textContent=CFG.pessoa_b;
  document.getElementById('cardA').style.background=CFG.cor_a;
  document.getElementById('cardB').style.background=CFG.cor_b;
- [['nome',''],['quem',''],['acertoQuem',''],['fPessoa','Pessoa: todas'],['aQuem','Quem: manter']].forEach(function(par){
+ [['nome',''],['quem',''],['acertoQuem',''],['fPessoa','Ambos'],['aQuem','Quem: manter']].forEach(function(par){
   var sel=document.getElementById(par[0]);if(!sel)return;var atual=sel.value;
   sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
    '<option>'+CFG.pessoa_a+'</option><option>'+CFG.pessoa_b+'</option>';
