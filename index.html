@@ -73,6 +73,10 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
 <div class="small">Percentual de rateio do participante 1 (%) — o restante fica para o participante 2</div>
 <input id="cfgDivisao" type="number" min="0" max="100" step="1">
+<div class="small">Dia do vencimento do cartão do participante 1</div>
+<input id="cfgVencA" type="number" min="1" max="31" step="1" placeholder="Ex.: 9">
+<div class="small">Dia do vencimento do cartão do participante 2</div>
+<input id="cfgVencB" type="number" min="1" max="31" step="1" placeholder="Ex.: 6">
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
@@ -103,7 +107,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
 <input id="fTexto" placeholder="Buscar na descrição…" oninput="render(ultimos)">
 <div class="row"><select id="fPessoa"><option value="">Pessoa: todas</option><option>Carcius</option><option>Euziane</option></select>
-<select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
+<select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div></div>
 <div class="row"><select id="fCategoria"><option value="">Categoria: todas</option><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="fTipo"><option value="">Tipo: todos</option><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
 <select id="fEscopo"><option value="">Individual/Casal: todos</option><option value="individual">Individual</option><option value="casal">Casal</option></select>
@@ -115,7 +119,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><input id="data" type="date"><select id="quem"><option>Carcius</option><option>Euziane</option></select></div>
 <div class="row"><select id="categoria" onchange="categoriaNova(this)"><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
-<select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
+<div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="card"><b>Lançamentos do mês</b>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
@@ -143,7 +147,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><input id="aData" type="date"><select id="aQuem"><option value="">Quem: manter</option><option>Carcius</option><option>Euziane</option></select></div>
 <div class="row"><select id="aCategoria" onchange="categoriaNova(this)"><option value="">Categoria: manter</option></select>
 <select id="aEscopo"><option value="">Casal/Individual: manter</option><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
-<select id="aPagamento"><option value="">Pagamento: manter</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
+<select id="aPagamento"><option value="">Pagamento: manter</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="document.getElementById('alterarCard').style.display='none'">Cancelar</button>
 <button onclick="aplicarAlterar()">Aplicar nos selecionados</button></div></div>
 </div></div>
@@ -153,7 +157,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <script>
 var API='https://script.google.com/macros/s/AKfycbyTsDeIG-cky4dB4espGd1GLR-8x7zB5B2Qiddi8rQS0glztdB-IaVbfWG9y0Cdh6Ot/exec';
 var usuario=localStorage.getItem('usuario')||'';
-var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb'};
+var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb',vencimento_a:0,vencimento_b:0};
 var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92400e'];
 function aplicarConfig(){
  document.getElementById('subtitulo').textContent=CFG.pessoa_a+' & '+CFG.pessoa_b+' · gastos divididos com carinho';
@@ -183,6 +187,8 @@ function abrirConfig(){
  document.getElementById('cfgNomeA').value=CFG.pessoa_a;
  document.getElementById('cfgNomeB').value=CFG.pessoa_b;
  document.getElementById('cfgDivisao').value=CFG.divisao_a;
+ document.getElementById('cfgVencA').value=CFG.vencimento_a||'';
+ document.getElementById('cfgVencB').value=CFG.vencimento_b||'';
  swatches('cfgCorA',CFG.cor_a);swatches('cfgCorB',CFG.cor_b);
  document.getElementById('cfgCorA').dataset.cor=CFG.cor_a;
  document.getElementById('cfgCorB').dataset.cor=CFG.cor_b;
@@ -192,7 +198,8 @@ function salvarConfig(){
  var nova={pessoa_a:document.getElementById('cfgNomeA').value.trim()||CFG.pessoa_a,
   pessoa_b:document.getElementById('cfgNomeB').value.trim()||CFG.pessoa_b,
   divisao_a:Math.min(100,Math.max(0,parseFloat(document.getElementById('cfgDivisao').value)||50)),
-  cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor};
+  cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor,
+  vencimento_a:parseInt(document.getElementById('cfgVencA').value)||0,vencimento_b:parseInt(document.getElementById('cfgVencB').value)||0};
  var mudouPct=nova.divisao_a!==CFG.divisao_a;
  var recalcular=false;
  if(mudouPct)recalcular=confirm('O novo percentual vale, por padrão, só para os novos lançamentos.\n\nQuer recalcular também os lançamentos antigos do casal com o novo percentual?');
@@ -268,7 +275,7 @@ document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
 document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=filtrar(ls).slice().reverse().map(function(l){
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+l.descricao+
-'<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+'</span></span>'+
+'<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir('+l.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
@@ -278,11 +285,38 @@ var sf=fl.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:l.tipo==='ac
 var el=document.getElementById('saldoFiltrados');el.textContent=fmt(sf);
 el.className='val '+(sf>=0?'pos':'neg');
 }
+function vencimentoDe(quem){return quem===CFG.pessoa_a?CFG.vencimento_a:CFG.vencimento_b;}
+function dataVencimento(dataCompra,quem,parcela){
+ var dia=vencimentoDe(quem);if(!dia)return dataCompra;
+ var a=Number(dataCompra.substring(0,4)),m=Number(dataCompra.substring(5,7)),d=Number(dataCompra.substring(8,10));
+ if(d>=dia)m++;
+ m+=(parcela||0);
+ while(m>12){m-=12;a++;}
+ var ultimo=new Date(a,m,0).getDate();
+ var dd=Math.min(dia,ultimo);
+ return a+'-'+('0'+m).slice(-2)+'-'+('0'+dd).slice(-2);
+}
 function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
 categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:CFG.divisao_a,pagamento:document.getElementById('pagamento').value};
 if(!l.valor){alert('Informe o valor.');return;}
-var chamada=editandoId?api('editar',{id:editandoId,lancamento:l}):api('adicionar',{lancamento:l});chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
+var chamada;
+if(!editandoId&&l.pagamento==='Cartão de crédito'&&vencimentoDe(l.quem)){
+ var n=Math.max(1,parseInt(document.getElementById('parcelas').value)||1);
+ var lista=[];
+ for(var i=0;i<n;i++){
+  var item=Object.assign({},l);
+  item.dataCompra=l.data;
+  item.data=dataVencimento(l.data,l.quem,i);
+  item.valor=Math.round(l.valor/n*100)/100;
+  if(n>1)item.descricao=l.descricao+' - Parcela '+(i+1)+'/'+n;
+  lista.push(item);
+ }
+ chamada=api('importar',{lista:lista});
+}else{
+ if(l.pagamento==='Cartão de crédito'&&vencimentoDe(l.quem)&&!editandoId){l.dataCompra=l.data;l.data=dataVencimento(l.data,l.quem,0);}
+ chamada=editandoId?api('editar',{id:editandoId,lancamento:l}):api('adicionar',{lancamento:l});
+}chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';carregar();});}
 function editarItem(id){var l=ultimos.filter(function(x){return x.id===id;})[0];if(!l)return;editandoId=id;
 document.getElementById('formTitulo').textContent='Editar lançamento';
@@ -535,7 +569,8 @@ function confirmarImportacao(){
  var marcados=[].map.call(document.querySelectorAll('.impSel:checked'),function(c){return Number(c.value);});
  var lista=importados.filter(function(l,i){return marcados.indexOf(i)>=0;});
  if(!lista.length){alert('Selecione ao menos um lançamento.');return;}
- lista.forEach(function(l){l.quem=quem;l.escopo=escopo;});
+ lista.forEach(function(l){l.quem=quem;l.escopo=escopo;
+  if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,0);}});
  api('importar',{lista:lista}).then(function(r){
   document.getElementById('importCard').style.display='none';
   alert(r.quantidade+' lançamentos importados.'+(r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
