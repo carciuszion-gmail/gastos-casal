@@ -60,8 +60,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 </style></head><body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center">
 <h1>Finanças do Casal</h1>
-<button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink)">
-<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+<button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink);margin-left:auto">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="iconbtn" aria-label="Sair" onclick="sair()" style="color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
 <div class="sub" id="subtitulo">Carcius &amp; Euziane · gastos divididos com carinho</div>
 <div class="card" id="login"><b>Entrar</b>
 <select id="nome"><option>Carcius</option><option>Euziane</option></select>
@@ -95,9 +95,9 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
-<div class="row"><input type="month" id="mes" onchange="carregar()">
-<select id="fPessoa" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select>
-<button class="sec" style="flex:0 0 70px" onclick="sair()">Sair</button></div>
+<div class="row"><div class="row" style="flex:1;margin:0"><select id="mesSel" onchange="sincronizarMes()"><option value="01">Jan</option><option value="02">Fev</option><option value="03">Mar</option><option value="04">Abr</option><option value="05">Mai</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Ago</option><option value="09">Set</option><option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option></select><select id="anoSel" onchange="sincronizarMes()"></select></div>
+<select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select>
+<input type="hidden" id="mes"></div>
 <div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
@@ -247,7 +247,11 @@ if(r.ok){usuario=r.nome;localStorage.setItem('usuario',usuario);mostrar();}
 else document.getElementById('loginErro').textContent=r.erro;}).catch(function(){document.getElementById('loginErro').textContent='Erro de conexão. Tente de novo.';});}
 function sair(){localStorage.removeItem('usuario');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
-document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();}
+document.getElementById('bottomBar').style.display='block';(function(){var hoje=new Date(),ano=hoje.getFullYear(),sel=document.getElementById('anoSel');
+for(var a=ano-3;a<=ano+3;a++){var o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o);}
+sel.value=ano;document.getElementById('mesSel').value=('0'+(hoje.getMonth()+1)).slice(-2);
+document.getElementById('mes').value=ano+'-'+document.getElementById('mesSel').value;})();carregarConfig();carregar();}
+function sincronizarMes(){document.getElementById('mes').value=document.getElementById('anoSel').value+'-'+document.getElementById('mesSel').value;carregar();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
@@ -273,11 +277,16 @@ function categoriaNova(sel){
 }
 function render(ls){ultimos=ls;atualizarCategorias(ls);
 var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
+// Saldo entre voces e sempre do casal inteiro, mesmo com uma pessoa selecionada no topo
 ls.forEach(function(l){if(l.tipo==='acerto'){acerto+=(l.quem===CFG.pessoa_a)?l.valor:-l.valor;return;}
+if(l.tipo!=='entrada'&&l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem===CFG.pessoa_a)?(l.valor-pA):-pA;}});
+// Totais, orcamento, categorias e cards seguem a pessoa selecionada no topo (Ambos = os dois)
+var pessoaSel=document.getElementById('fPessoa').value;
+var base=pessoaSel?ls.filter(function(l){return l.quem===pessoaSel;}):ls;
+base.forEach(function(l){if(l.tipo==='acerto')return;
 if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem===CFG.pessoa_a)pagoA+=l.valor;else pagoB+=l.valor;
-if(l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem===CFG.pessoa_a)?(l.valor-pA):-pA;}
-else if(l.quem===CFG.pessoa_a)indA+=l.valor;else indB+=l.valor;}});
+if(l.escopo!=='casal'){if(l.quem===CFG.pessoa_a)indA+=l.valor;else indB+=l.valor;}}});
 document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
 window._acertoAtual=acerto;document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
 document.getElementById('vEntradas').textContent=fmt(entradas);
@@ -371,7 +380,7 @@ c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo')
 tx=document.getElementById('fTexto').value.trim().toLowerCase();
 return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e)&&(!tx||l.descricao.toLowerCase().indexOf(tx)>=0);});}
 function aplicarFiltros(){render(ultimos);toggleFiltros();}
-function limparFiltros(){['fPessoa','fPagamento','fCategoria','fTipo','fEscopo','fTexto'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
+function limparFiltros(){['fPagamento','fCategoria','fTipo','fEscopo'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
 function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
 function atualizarSelecao(){
  var n=selecionados().length,btn=document.getElementById('btnOpcoes');
