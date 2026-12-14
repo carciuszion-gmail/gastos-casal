@@ -465,7 +465,21 @@ r.start();}
 if(usuario)mostrar();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 
-var importados=[];
+var importados=[];var faturaVencimento=null;
+function vencimentoDaFatura(txt){
+ var m=txt.match(/Vencimento:\s*(\d{2})\/(\d{2})\/(\d{4})/);
+ if(m)return m[3]+'-'+m[2]+'-'+m[1];
+ var meses={JAN:'01',FEV:'02',MAR:'03',ABR:'04',MAI:'05',JUN:'06',JUL:'07',AGO:'08',SET:'09',OUT:'10',NOV:'11',DEZ:'12'};
+ m=txt.match(/Data de vencimento:\s*(\d{2})\s+(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\s+(\d{4})/i);
+ if(m)return m[3]+'-'+meses[m[2].toUpperCase()]+'-'+m[1];
+ return null;
+}
+function somarMeses(data,offset,dia){
+ var a=Number(data.substring(0,4)),m=Number(data.substring(5,7))+(offset||0);
+ while(m>12){m-=12;a++;}
+ var dd=Math.min(dia||Number(data.substring(8,10)),new Date(a,m,0).getDate());
+ return a+'-'+('0'+m).slice(-2)+'-'+('0'+dd).slice(-2);
+}
 function categoriaDe(d){d=d.toUpperCase();
  if(/SUPERMERCADO|MERCADO|ATACADISTA/.test(d))return 'Mercado';
  if(/FARMA|DROGA|RAIA/.test(d))return 'Saúde';
@@ -498,6 +512,7 @@ function importarPDF(input){
  input.value='';
 }
 function mostrarImportacao(txt){
+ faturaVencimento=vencimentoDaFatura(txt);
  var card=document.getElementById('importCard');
  var emissao=txt.match(/Emiss[aã]o:\s*(\d{2})\/(\d{2})\/(\d{4})/);
  var ano=emissao?parseInt(emissao[3]):new Date().getFullYear();
@@ -540,7 +555,8 @@ function prepararImportacao(txt,titulo){
  var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
  var quemPadrao=/EUZIANE/i.test(txt)?CFG.pessoa_b:usuario;
- card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
+ var expandidos=faturaVencimento?expandirParcelasFuturas(importados).length:importados.length;
+ card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+(expandidos>importados.length?' · com as parcelas futuras serão '+expandidos+' lançamentos':'')+'</div>'+
  '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
  '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option><option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option></select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
@@ -558,6 +574,7 @@ function categoriaAuto(d){d=d.toLowerCase();
  if(/boleto|fatura/.test(d))return 'Contas';
  return 'Outros';}
 function importarFaturaCSV(file){
+ var mf=file.name.match(/(\d{4})-(\d{2})-(\d{2})/);faturaVencimento=mf?mf[1]+'-'+mf[2]+'-'+mf[3]:null;
  var card=document.getElementById('importCard');card.style.display='block';
  card.innerHTML='<b>Lendo a fatura…</b>';
  file.text().then(function(txt){
@@ -576,6 +593,7 @@ function importarFaturaCSV(file){
  }).catch(function(){card.innerHTML='<b>Não consegui ler esse arquivo.</b>';});
 }
 function importarCSV(input){
+ faturaVencimento=null;
  var file=input.files[0];if(!file)return;
  var card=document.getElementById('importCard');card.style.display='block';
  card.innerHTML='<b>Lendo extrato…</b>';
@@ -619,7 +637,7 @@ function confirmarImportacao(){
  if(!lista.length){alert('Selecione ao menos um lançamento.');return;}
  lista=expandirParcelasFuturas(lista);
  lista.forEach(function(l){l.quem=quem;l.escopo=escopo;
-  if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,l.parcelaOffset||0);}delete l.parcelaOffset;});
+  if(l.pagamento==='Cartão de crédito'&&faturaVencimento){l.dataCompra=l.data;l.data=somarMeses(faturaVencimento,l.parcelaOffset||0,vencimentoDe(quem));}else if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,l.parcelaOffset||0);}delete l.parcelaOffset;});
  api('importar',{lista:lista}).then(function(r){
   document.getElementById('importCard').style.display='none';
   alert(r.quantidade+' lançamentos importados.'+(r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
