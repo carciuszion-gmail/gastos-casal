@@ -134,7 +134,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
 <div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
-<div class="row"><input id="fTexto" style="flex:1" placeholder="Buscar na descrição…" oninput="render(ultimos)">
+<div class="row"><input id="fTexto" style="flex:1" placeholder="Buscar descrição ou valor…" oninput="render(ultimos)">
 <select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select></div>
 <div class="card"><b>Lançamentos do mês</b>
 <div class="item"><label><input type="checkbox" id="selTodos" style="width:auto" onchange="selecionarTodos(this)"> Selecionar todos</label>
@@ -373,7 +373,7 @@ function toggleFiltros(){var f=document.getElementById('filtros');f.style.displa
 function filtrar(ls){var p=document.getElementById('fPessoa').value,pg=document.getElementById('fPagamento').value,
 c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo').value,e=document.getElementById('fEscopo').value,
 tx=document.getElementById('fTexto').value.trim().toLowerCase();
-return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e)&&(!tx||l.descricao.toLowerCase().indexOf(tx)>=0);});}
+return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e)&&(!tx||l.descricao.toLowerCase().indexOf(tx)>=0||l.valor.toFixed(2).replace('.',',').indexOf(tx.replace('.',','))>=0||String(l.valor).indexOf(tx)>=0);});}
 function aplicarFiltros(){render(ultimos);toggleFiltros();}
 function limparFiltros(){['fPagamento','fCategoria','fTipo','fEscopo'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
 function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return Number(c.value);});}
