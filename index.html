@@ -596,13 +596,30 @@ function importarCSV(input){
  }).catch(function(){card.innerHTML='<b>Não consegui ler esse arquivo.</b>';});
  input.value='';
 }
+function expandirParcelasFuturas(lista){
+ var out=[];
+ lista.forEach(function(l){
+  var m=l.descricao.match(/(Parcela\s*)?(\d{1,2})\/(\d{1,2})(x)?/i);
+  if(l.pagamento!=='Cartão de crédito'||!m){out.push(l);return;}
+  var x=Number(m[2]),y=Number(m[3]);
+  if(y<2||x>=y){out.push(l);return;}
+  for(var k=x;k<=y;k++){
+   var item=Object.assign({},l);
+   item.descricao=l.descricao.replace(/(Parcela\s*)?(\d{1,2})\/(\d{1,2})(x)?/i,function(mm,p,a,b,suf){return (p||'')+k+'/'+y+(suf||'');});
+   item.parcelaOffset=k-x;
+   out.push(item);
+  }
+ });
+ return out;
+}
 function confirmarImportacao(){
  var quem=document.getElementById('impQuem').value,escopo=document.getElementById('impEscopo').value;
  var marcados=[].map.call(document.querySelectorAll('.impSel:checked'),function(c){return Number(c.value);});
  var lista=importados.filter(function(l,i){return marcados.indexOf(i)>=0;});
  if(!lista.length){alert('Selecione ao menos um lançamento.');return;}
+ lista=expandirParcelasFuturas(lista);
  lista.forEach(function(l){l.quem=quem;l.escopo=escopo;
-  if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,0);}});
+  if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,l.parcelaOffset||0);}delete l.parcelaOffset;});
  api('importar',{lista:lista}).then(function(r){
   document.getElementById('importCard').style.display='none';
   alert(r.quantidade+' lançamentos importados.'+(r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
