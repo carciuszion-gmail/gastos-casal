@@ -55,6 +55,7 @@ button.sec{background:#e3eee5;color:var(--green)}
  .bottom .in{max-width:1100px}
  .item{padding:14px 0;font-size:16px}
  #lista{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.cfgGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 }
 </style></head><body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center">
@@ -67,20 +68,30 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="senha" type="password" inputmode="numeric" placeholder="Senha">
 <button onclick="entrar()">Entrar</button><div class="small" id="loginErro"></div></div>
 <div class="card" id="configCard" style="display:none"><b>Configurações</b>
-<div class="small">Participante 1</div><input id="cfgNomeA">
-<div id="cfgCorA" style="display:flex;gap:8px;margin:6px 0"></div>
-<div class="small">Participante 2</div><input id="cfgNomeB">
-<div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
-<div class="small">Percentual de rateio do participante 1 (%) — o restante fica para o participante 2</div>
-<input id="cfgDivisao" type="number" min="0" max="100" step="1">
-<div class="small">Dia do vencimento do cartão do participante 1</div>
-<input id="cfgVencA" type="number" min="1" max="31" step="1" placeholder="Ex.: 9">
-<div class="small">Dia do vencimento do cartão do participante 2</div>
-<input id="cfgVencB" type="number" min="1" max="31" step="1" placeholder="Ex.: 6">
-<div class="small">Dia do fechamento do cartão do participante 1</div>
+<div class="cfgGrid">
+<div class="cfgPart">
+<div class="small"><b>Participante 1</b></div>
+<div class="small">Nome</div><input id="cfgNomeA">
+<div class="small">Cor</div><div id="cfgCorA" style="display:flex;gap:8px;margin:6px 0"></div>
+<div class="small">Percentual do rateio (%)</div>
+<input id="cfgDivisao" type="number" min="0" max="100" step="1" oninput="sincronizarRateio('a')">
+<div class="small">Dia do fechamento do cartão</div>
 <input id="cfgFechaA" type="number" min="1" max="31" step="1" placeholder="Ex.: 2">
-<div class="small">Dia do fechamento do cartão do participante 2</div>
+<div class="small">Dia do vencimento do cartão</div>
+<input id="cfgVencA" type="number" min="1" max="31" step="1" placeholder="Ex.: 9">
+</div>
+<div class="cfgPart">
+<div class="small"><b>Participante 2</b></div>
+<div class="small">Nome</div><input id="cfgNomeB">
+<div class="small">Cor</div><div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
+<div class="small">Percentual do rateio (%)</div>
+<input id="cfgDivisaoB" type="number" min="0" max="100" step="1" oninput="sincronizarRateio('b')">
+<div class="small">Dia do fechamento do cartão</div>
 <input id="cfgFechaB" type="number" min="1" max="31" step="1" placeholder="Ex.: 29">
+<div class="small">Dia do vencimento do cartão</div>
+<input id="cfgVencB" type="number" min="1" max="31" step="1" placeholder="Ex.: 6">
+</div>
+</div>
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div></div>
 <div id="app" style="display:none">
@@ -191,6 +202,7 @@ function abrirConfig(){
  document.getElementById('cfgNomeA').value=CFG.pessoa_a;
  document.getElementById('cfgNomeB').value=CFG.pessoa_b;
  document.getElementById('cfgDivisao').value=CFG.divisao_a;
+ document.getElementById('cfgDivisaoB').value=100-CFG.divisao_a;
  document.getElementById('cfgVencA').value=CFG.vencimento_a||'';
  document.getElementById('cfgVencB').value=CFG.vencimento_b||'';
  document.getElementById('cfgFechaA').value=CFG.fechamento_a||'';
@@ -199,6 +211,11 @@ function abrirConfig(){
  document.getElementById('cfgCorA').dataset.cor=CFG.cor_a;
  document.getElementById('cfgCorB').dataset.cor=CFG.cor_b;
  card.scrollIntoView({behavior:'smooth'});
+}
+function sincronizarRateio(quem){
+ var a=document.getElementById('cfgDivisao'),b=document.getElementById('cfgDivisaoB');
+ if(quem==='a'){var v=Math.min(100,Math.max(0,parseFloat(a.value)||0));b.value=100-v;}
+ else{var v=Math.min(100,Math.max(0,parseFloat(b.value)||0));a.value=100-v;}
 }
 function salvarConfig(){
  var nova={pessoa_a:document.getElementById('cfgNomeA').value.trim()||CFG.pessoa_a,
