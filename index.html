@@ -475,6 +475,7 @@ function prepararImportacao(txt,titulo){
  var total=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
  var quemPadrao=/EUZIANE/i.test(txt)?CFG.pessoa_b:usuario;
  card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+'</div>'+
+ '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
  '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option><option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option></select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
  '<div style="max-height:260px;overflow:auto">'+importados.map(function(l,i){
@@ -537,7 +538,7 @@ function confirmarImportacao(){
  lista.forEach(function(l){l.quem=quem;l.escopo=escopo;});
  api('importar',{lista:lista}).then(function(r){
   document.getElementById('importCard').style.display='none';
-  alert(r.quantidade+' lançamentos importados.');
+  alert(r.quantidade+' lançamentos importados.'+(r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
   carregar();
  }).catch(function(){alert('Erro ao importar. Tente de novo.');});
 }
